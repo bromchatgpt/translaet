@@ -1,0 +1,198 @@
+-- trans.late GUI + Real Translation via LibreTranslate + Scrollable language list
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+
+local gui = Instance.new("ScreenGui", player:WaitForChild("PlayerGui"))
+gui.Name = "trans.late"
+gui.ResetOnSpawn = false
+
+-- FRAME
+local frame = Instance.new("Frame", gui)
+frame.Size = UDim2.new(0, 500, 0, 400) -- Bigger screen
+frame.Position = UDim2.new(0.25,0,0.2,0)
+frame.BackgroundColor3 = Color3.fromRGB(30,30,30)
+frame.Active = true
+frame.Draggable = true
+frame.ClipsDescendants = true
+local uicorner = Instance.new("UICorner", frame)
+uicorner.CornerRadius = UDim.new(0,25)
+
+-- MINIMIZE BUTTON
+local minimize = Instance.new("TextButton", frame)
+minimize.Size = UDim2.new(0,30,0,30)
+minimize.Position = UDim2.new(1,-35,0,5)
+minimize.Text = "-"
+minimize.TextScaled = true
+minimize.BackgroundColor3 = Color3.fromRGB(60,60,60)
+Instance.new("UICorner", minimize).CornerRadius = UDim.new(0,12)
+
+-- RESTORE BUTTON
+local restore = Instance.new("TextButton", gui)
+restore.Size = UDim2.new(0,40,0,40)
+restore.Position = UDim2.new(1,-50,0.45,0)
+restore.Text = "+"
+restore.TextScaled = true
+restore.Visible = false
+restore.BackgroundColor3 = Color3.fromRGB(70,120,255)
+Instance.new("UICorner", restore).CornerRadius = UDim.new(0,15)
+
+-- LANGUAGE DROPDOWN BUTTON
+local langDrop = Instance.new("TextButton", frame)
+langDrop.Size = UDim2.new(0.7,0,0,35)
+langDrop.Position = UDim2.new(0.15,0,0.05,0)
+langDrop.Text = "Select Language"
+langDrop.TextScaled = true
+langDrop.BackgroundColor3 = Color3.fromRGB(45,45,45)
+Instance.new("UICorner", langDrop).CornerRadius = UDim.new(0,15)
+
+-- SCROLLABLE LANGUAGE LIST
+local scrollFrame = Instance.new("ScrollingFrame", frame)
+scrollFrame.Size = UDim2.new(0.7,0,0,150)
+scrollFrame.Position = UDim2.new(0.15,0,0.13,0)
+scrollFrame.CanvasSize = UDim2.new(0,0,0,0)
+scrollFrame.ScrollBarThickness = 10
+scrollFrame.BackgroundTransparency = 1
+scrollFrame.Visible = false
+
+local uiList = Instance.new("UIListLayout", scrollFrame)
+uiList.SortOrder = Enum.SortOrder.LayoutOrder
+uiList.Padding = UDim.new(0,5)
+
+local langList = {
+    ["English"]="en",
+    ["Filipino"]="tl",
+    ["Japanese"]="ja",
+    ["Korean"]="ko",
+    ["Chinese"]="zh",
+    ["Spanish"]="es",
+    ["Dutch"]="nl",
+    ["Russian"]="ru",
+    ["Ukraine"]="uk",
+    ["Malaysian"]="ms",
+    ["Indonesia"]="id",
+    ["Vietnamese"]="vi",
+    ["Egyptian"]="ar",
+    ["Morse code"]="morse"
+}
+
+for lang,_ in pairs(langList) do
+    local b = Instance.new("TextButton", scrollFrame)
+    b.Size = UDim2.new(1,0,0,30)
+    b.Text = lang
+    b.BackgroundColor3 = Color3.fromRGB(50,50,50)
+    b.TextScaled = true
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0,12)
+    b.MouseButton1Click:Connect(function()
+        langDrop.Text = lang
+        scrollFrame.Visible = false
+    end)
+end
+
+-- Update canvas size dynamically
+uiList:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+    scrollFrame.CanvasSize = UDim2.new(0,0,0,uiList.AbsoluteContentSize.Y)
+end)
+
+-- TEXTBOX
+local input = Instance.new("TextBox", frame)
+input.Size = UDim2.new(0.8,0,0,40)
+input.Position = UDim2.new(0.1,0,0.5,0)
+input.PlaceholderText = "Enter text..."
+input.TextScaled = true
+input.BackgroundColor3 = Color3.fromRGB(45,45,45)
+Instance.new("UICorner", input).CornerRadius = UDim.new(0,15)
+
+-- CONVERT BUTTON
+local convertBtn = Instance.new("TextButton", frame)
+convertBtn.Size = UDim2.new(0.6,0,0,40)
+convertBtn.Position = UDim2.new(0.2,0,0.65,0)
+convertBtn.Text = "Convert"
+convertBtn.TextScaled = true
+convertBtn.BackgroundColor3 = Color3.fromRGB(0,120,255)
+Instance.new("UICorner", convertBtn).CornerRadius = UDim.new(0,18)
+
+-- OUTPUT LABEL
+local output = Instance.new("TextLabel", frame)
+output.Size = UDim2.new(0.8,0,0,50)
+output.Position = UDim2.new(0.1,0,0.75,0)
+output.BackgroundColor3 = Color3.fromRGB(35,35,35)
+output.TextScaled = true
+output.Text = ""
+Instance.new("UICorner", output).CornerRadius = UDim.new(0,12)
+
+-- COPY BUTTON
+local copyBtn = Instance.new("TextButton", frame)
+copyBtn.Size = UDim2.new(0.3,0,0,30)
+copyBtn.Position = UDim2.new(0.35,0,0.9,0)
+copyBtn.Text = "Copy"
+copyBtn.TextScaled = true
+copyBtn.BackgroundColor3 = Color3.fromRGB(80,80,80)
+Instance.new("UICorner", copyBtn).CornerRadius = UDim.new(0,12)
+
+-- DROPDOWN TOGGLE
+langDrop.MouseButton1Click:Connect(function()
+    scrollFrame.Visible = not scrollFrame.Visible
+end)
+
+-- MINIMIZE / RESTORE
+minimize.MouseButton1Click:Connect(function()
+    frame:TweenSize(UDim2.new(0,0,0,0),"Out","Quad",0.3,true)
+    task.wait(0.3)
+    frame.Visible=false
+    restore.Visible=true
+end)
+restore.MouseButton1Click:Connect(function()
+    restore.Visible=false
+    frame.Visible=true
+    frame:TweenSize(UDim2.new(0,500,0,400),"Out","Quad",0.3,true)
+end)
+
+-- TRANSLATION FUNCTION VIA LIBRETRANSLATE
+local function translate(text, target)
+    if target == "morse" then
+        local morse = {A=".−",B="−...",C="−.-.",D="−..",E=".",F="..−.",G="−−.",H="....",I="..",J=".−−−",
+        K="−.-",L=".-..",M="−−",N="−.",O="−−−",P=".−−.",Q="−−.-",R=".-.",S="...",T="−",U="..−",V="...−",
+        W=".−−",X="−..−",Y="-.--",Z="--..",[" "]=" "}
+        local t=""
+        for c in text:upper():gmatch(".") do
+            t=t..(morse[c] or c).." "
+        end
+        return t
+    else
+        local url = "https://libretranslate.de/translate"
+        local body = HttpService:JSONEncode({q=text, source="en", target=target, format="text"})
+        local success, result = pcall(function()
+            return HttpService:PostAsync(url, body, Enum.HttpContentType.ApplicationJson)
+        end)
+        if success then
+            local data = HttpService:JSONDecode(result)
+            return data.translatedText or "[Translation Error]"
+        else
+            return "[Translation Error]"
+        end
+    end
+end
+
+-- CONVERT BUTTON CLICK
+convertBtn.MouseButton1Click:Connect(function()
+    local lang = langDrop.Text
+    if lang == "Select Language" then
+        output.Text = "Select a language first!"
+        return
+    end
+    local target = langList[lang]
+    task.spawn(function()
+        output.Text = "Translating..."
+        local result = translate(input.Text, target)
+        output.Text = result
+    end)
+end)
+
+-- COPY BUTTON
+copyBtn.MouseButton1Click:Connect(function()
+    setclipboard(output.Text)
+    copyBtn.Text = "Copied!"
+    task.wait(1)
+    copyBtn.Text = "Copy"
+end)
